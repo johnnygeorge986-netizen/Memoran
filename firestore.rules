@@ -1,0 +1,271 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidRemindersMap(m) {
+      return m is map
+        && m.keys().hasAll(['d30', 'd7', 'd3', 'd1', 'd0'])
+        && m.keys().hasOnly(['d30', 'd7', 'd3', 'd1', 'd0'])
+        && m.d30 is bool
+        && m.d7 is bool
+        && m.d3 is bool
+        && m.d1 is bool
+        && m.d0 is bool;
+    }
+
+    function isValidCategoriesList(arr) {
+      return arr is list
+        && arr.size() <= 20
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 60));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.language in ['fr', 'en']
+        && data.theme in ['light', 'dark']
+        && data.dateFormat in ['long', 'dd/mm/yyyy', 'yyyy-mm-dd']
+        && data.reminderHour is string && data.reminderHour.size() == 5 && data.reminderHour.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+        && isValidRemindersMap(data.notifications)
+        && (!('pinHash' in data) || isValidOptString(data.pinHash, 128))
+        && data.plan in ['free', 'premium']
+        && data.messagesGeneratedCount is int && data.messagesGeneratedCount >= 0 && data.messagesGeneratedCount <= 1000000
+        && isValidCategoriesList(data.customMemoryCategories)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPerson(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 80
+        && isValidOptString(data.lastName, 80)
+        && data.birthDay is int && data.birthDay >= 1 && data.birthDay <= 31
+        && data.birthMonth is int && data.birthMonth >= 1 && data.birthMonth <= 12
+        && (!('birthYear' in data) || data.birthYear == null || (data.birthYear is int && data.birthYear >= 1900 && data.birthYear <= 2030))
+        && isValidOptString(data.relation, 80)
+        && data.group in ['famille', 'amis', 'collegues', 'amour', 'connaissances', 'autres']
+        && data.gender in ['', 'femme', 'homme', 'autre']
+        && isValidOptString(data.phone, 40)
+        && isValidOptString(data.email, 160)
+        && data.commPreference in ['whatsapp', 'sms', 'appel', 'email', 'carte']
+        && isValidOptString(data.notes, 1500)
+        && isValidOptString(data.photoUrl, 200000)
+        && isValidRemindersMap(data.reminders)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidDateString(data.date)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isValidOptString(data.description, 2000)
+        && isValidOptString(data.personId, 128)
+        && isValidOptString(data.photoUrl, 200000)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReminder(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidDateString(data.date)
+        && isValidOptString(data.personId, 128)
+        && isValidOptString(data.notes, 1000)
+        && data.completed is bool
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCelebration(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidOptString(data.personId, 128)
+        && data.personName is string && data.personName.size() >= 1 && data.personName.size() <= 160
+        && data.year is int && data.year >= 1950 && data.year <= 2100
+        && isValidOptString(data.message, 2000)
+        && isValidOptString(data.category, 60)
+        && isValidOptString(data.tone, 60)
+        && data.sentVia in ['whatsapp', 'sms', 'appel', 'email', 'carte', 'autre']
+        && data.isDemo is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWishDraft(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidOptString(data.personId, 128)
+        && isValidOptString(data.personName, 160)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isValidOptString(data.tone, 60)
+        && data.length in ['court', 'moyen', 'long']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2500
+        && data.createdAt is timestamp;
+    }
+
+    // Strict user-scoped PII isolation
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().keys().hasAll(['ownerId', 'displayName', 'language', 'theme', 'dateFormat', 'reminderHour', 'notifications', 'plan', 'messagesGeneratedCount', 'customMemoryCategories', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'language', 'theme', 'dateFormat', 'reminderHour', 'notifications', 'pinHash', 'plan', 'messagesGeneratedCount', 'customMemoryCategories', 'createdAt', 'updatedAt'])
+        && incoming().plan == 'free'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().plan == existing().plan
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'theme', 'dateFormat', 'reminderHour', 'notifications', 'pinHash', 'messagesGeneratedCount', 'customMemoryCategories', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      match /people/{personId} {
+        allow get: if isValidId(userId) && isValidId(personId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(personId)
+          && isOwner(userId)
+          && isValidPerson(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'firstName', 'lastName', 'birthDay', 'birthMonth', 'relation', 'group', 'gender', 'phone', 'email', 'commPreference', 'notes', 'photoUrl', 'reminders', 'isDemo', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'firstName', 'lastName', 'birthDay', 'birthMonth', 'birthYear', 'relation', 'group', 'gender', 'phone', 'email', 'commPreference', 'notes', 'photoUrl', 'reminders', 'isDemo', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(personId)
+          && isOwner(userId)
+          && isValidPerson(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'birthDay', 'birthMonth', 'birthYear', 'relation', 'group', 'gender', 'phone', 'email', 'commPreference', 'notes', 'photoUrl', 'reminders', 'isDemo', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(personId) && isOwner(userId);
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemory(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'title', 'date', 'category', 'description', 'personId', 'photoUrl', 'isDemo', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'date', 'category', 'description', 'personId', 'photoUrl', 'isDemo', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemory(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'category', 'description', 'personId', 'photoUrl', 'isDemo', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isValidId(userId) && isValidId(reminderId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(reminderId)
+          && isOwner(userId)
+          && isValidReminder(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'title', 'date', 'personId', 'notes', 'completed', 'isDemo', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'date', 'personId', 'notes', 'completed', 'isDemo', 'createdAt', 'updatedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(reminderId)
+          && isOwner(userId)
+          && isValidReminder(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'personId', 'notes', 'completed', 'isDemo', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(reminderId) && isOwner(userId);
+      }
+
+      match /celebrations/{celebrationId} {
+        allow get: if isValidId(userId) && isValidId(celebrationId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(celebrationId)
+          && isOwner(userId)
+          && isValidCelebration(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'personId', 'personName', 'year', 'message', 'category', 'tone', 'sentVia', 'isDemo', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'personId', 'personName', 'year', 'message', 'category', 'tone', 'sentVia', 'isDemo', 'createdAt'])
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(celebrationId) && isOwner(userId);
+      }
+
+      match /wishes/{wishId} {
+        allow get: if isValidId(userId) && isValidId(wishId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(wishId)
+          && isOwner(userId)
+          && isValidWishDraft(incoming(), userId)
+          && incoming().keys().hasAll(['ownerId', 'personId', 'personName', 'category', 'tone', 'length', 'text', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'personId', 'personName', 'category', 'tone', 'length', 'text', 'createdAt'])
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(wishId) && isOwner(userId);
+      }
+    }
+  }
+}

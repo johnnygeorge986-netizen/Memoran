@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user settings and preferences for memorAn.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "language": { "type": "string", "enum": ["fr", "en"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "dateFormat": { "type": "string", "enum": ["long", "dd/mm/yyyy", "yyyy-mm-dd"] },
+        "reminderHour": { "type": "string", "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "notifications": { "type": "object" },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "plan": { "type": "string", "enum": ["free", "premium"] },
+        "messagesGeneratedCount": { "type": "integer" },
+        "customMemoryCategories": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "language", "theme", "dateFormat", "reminderHour", "notifications", "plan", "messagesGeneratedCount", "customMemoryCategories", "createdAt", "updatedAt"]
+    },
+    "Person": {
+      "title": "Person",
+      "description": "A loved one or contact whose birthday and relationship details are tracked.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "firstName": { "type": "string", "maxLength": 80 },
+        "lastName": { "type": "string", "maxLength": 80 },
+        "birthDay": { "type": "integer" },
+        "birthMonth": { "type": "integer" },
+        "birthYear": { "type": "integer" },
+        "relation": { "type": "string", "maxLength": 80 },
+        "group": { "type": "string", "enum": ["famille", "amis", "collegues", "amour", "connaissances", "autres"] },
+        "gender": { "type": "string", "enum": ["", "femme", "homme", "autre"] },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "commPreference": { "type": "string", "enum": ["whatsapp", "sms", "appel", "email", "carte"] },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "photoUrl": { "type": "string", "maxLength": 200000 },
+        "reminders": { "type": "object" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "firstName", "lastName", "birthDay", "birthMonth", "relation", "group", "gender", "phone", "email", "commPreference", "notes", "photoUrl", "reminders", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Memory": {
+      "title": "Memory",
+      "description": "A cherished milestone or date saved in Nos souvenirs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "personId": { "type": "string", "maxLength": 128 },
+        "photoUrl": { "type": "string", "maxLength": 200000 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "date", "category", "description", "personId", "photoUrl", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "A Ne pas oublier life event reminder linked to a person.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "personId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "completed": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "date", "personId", "notes", "completed", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Celebration": {
+      "title": "Celebration",
+      "description": "Historical record of a birthday celebrated and message actually sent or logged.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "personId": { "type": "string", "maxLength": 128 },
+        "personName": { "type": "string", "maxLength": 160 },
+        "year": { "type": "integer" },
+        "message": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "tone": { "type": "string", "maxLength": 60 },
+        "sentVia": { "type": "string", "enum": ["whatsapp", "sms", "appel", "email", "carte", "autre"] },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "personId", "personName", "year", "message", "category", "tone", "sentVia", "isDemo", "createdAt"]
+    },
+    "WishDraft": {
+      "title": "WishDraft",
+      "description": "AI-generated wish draft saved in Mon inspiration (never presented as sent).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "personId": { "type": "string", "maxLength": 128 },
+        "personName": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 60 },
+        "tone": { "type": "string", "maxLength": 60 },
+        "length": { "type": "string", "enum": ["court", "moyen", "long"] },
+        "text": { "type": "string", "maxLength": 2500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "personId", "personName", "category", "tone", "length", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private profile and application preferences strictly owned by {userId}."
+    },
+    "/users/{userId}/people/{personId}": {
+      "schema": { "$ref": "Person" },
+      "description": "User's private directory of loved ones and birthday settings."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "Memory" },
+      "description": "User's private Nos souvenirs journal entries."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "Reminder" },
+      "description": "User's private Ne pas oublier reminders."
+    },
+    "/users/{userId}/celebrations/{celebrationId}": {
+      "schema": { "$ref": "Celebration" },
+      "description": "User's private Mémoire des années celebration archive."
+    },
+    "/users/{userId}/wishes/{wishId}": {
+      "schema": { "$ref": "WishDraft" },
+      "description": "User's private saved AI wish drafts."
+    }
+  }
+}
