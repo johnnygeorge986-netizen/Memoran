@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, CalendarHeart, Clock, Lock, Sparkles } from 'lucide-react';
 import { MemorAnLogo } from './Logo';
+import { PWAInstallButton } from './PWAInstallButton';
 import { DEMO_HERO_IMAGE } from '../data/demoData';
 import type { Language } from '../types';
 import { getTranslations } from '../utils/i18n';
@@ -24,15 +25,18 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
 
   return (
     <div className="min-h-screen bg-[#F8F7F3] dark:bg-[#0B141F] text-[#101D2C] dark:text-[#F4F2EC] flex flex-col">
-      <header className="w-full max-w-7xl mx-auto px-6 sm:px-10 py-6 flex items-center justify-between gap-8">
+      <header className="w-full max-w-7xl mx-auto px-6 sm:px-10 py-6 flex items-center justify-between gap-4">
         <MemorAnLogo size={34} />
-        <button
-          type="button"
-          onClick={onStartDemo}
-          className="text-sm font-medium text-[#101D2C] dark:text-[#F4F2EC] hover:text-[#B89347] dark:hover:text-[#D8B66C] transition-colors whitespace-nowrap shrink-0"
-        >
-          {language === 'en' ? 'Try demo' : 'Découvrir la démo'}
-        </button>
+        <div className="flex items-center gap-4">
+          <PWAInstallButton language={language} variant="welcome" />
+          <button
+            type="button"
+            onClick={onStartDemo}
+            className="text-sm font-medium text-[#101D2C] dark:text-[#F4F2EC] hover:text-[#B89347] dark:hover:text-[#D8B66C] transition-colors whitespace-nowrap shrink-0"
+          >
+            {language === 'en' ? 'Try demo' : 'Découvrir la démo'}
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-6 sm:px-10 py-6 lg:py-12 flex flex-col justify-center">

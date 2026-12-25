@@ -21,6 +21,7 @@ import type {
 } from '../types';
 import { hashPinSimple } from '../utils/countdown';
 import { exportBackupJson, exportCalendarIcs, exportPeopleCsv } from '../utils/exportUtils';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileSettingsViewProps {
   profile: UserProfile;
@@ -488,6 +489,9 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           </div>
         </section>
       </div>
+
+      {/* App Installation (PWA) */}
+      <PWAInstallButton language={lang} variant="card" />
 
       {/* Backup, Export & Data Controls */}
       <section className="rounded-3xl bg-white dark:bg-[#132234] border border-[#101D2C]/8 dark:border-white/10 p-6 space-y-5">

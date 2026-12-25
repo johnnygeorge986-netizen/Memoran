@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -57,18 +57,21 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { MemorAnLogo } from './components/Logo';
 import { WelcomeView } from './components/WelcomeView';
 import { DashboardView } from './components/DashboardView';
-import { PeopleView } from './components/PeopleView';
-import { PersonDetailView } from './components/PersonDetailView';
-import { CalendarView } from './components/CalendarView';
-import { InspirationView } from './components/InspirationView';
-import { MemoriesView } from './components/MemoriesView';
-import { RemindersView } from './components/RemindersView';
-import { StatsView } from './components/StatsView';
-import { ProfileSettingsView } from './components/ProfileSettingsView';
-import { PersonFormModal } from './components/PersonFormModal';
-import { CardModal } from './components/CardModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { PinLockModal } from './components/PinLockModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
+
+const PeopleView = lazy(() => import('./components/PeopleView').then((m) => ({ default: m.PeopleView })));
+const PersonDetailView = lazy(() => import('./components/PersonDetailView').then((m) => ({ default: m.PersonDetailView })));
+const CalendarView = lazy(() => import('./components/CalendarView').then((m) => ({ default: m.CalendarView })));
+const InspirationView = lazy(() => import('./components/InspirationView').then((m) => ({ default: m.InspirationView })));
+const MemoriesView = lazy(() => import('./components/MemoriesView').then((m) => ({ default: m.MemoriesView })));
+const RemindersView = lazy(() => import('./components/RemindersView').then((m) => ({ default: m.RemindersView })));
+const StatsView = lazy(() => import('./components/StatsView').then((m) => ({ default: m.StatsView })));
+const ProfileSettingsView = lazy(() => import('./components/ProfileSettingsView').then((m) => ({ default: m.ProfileSettingsView })));
+const PersonFormModal = lazy(() => import('./components/PersonFormModal').then((m) => ({ default: m.PersonFormModal })));
+const CardModal = lazy(() => import('./components/CardModal').then((m) => ({ default: m.CardModal })));
+const PinLockModal = lazy(() => import('./components/PinLockModal').then((m) => ({ default: m.PinLockModal })));
 
 const LOCAL_DEMO_KEY = 'memoran_demo_state_v1';
 
@@ -576,11 +579,13 @@ function MemorAnShell() {
   // Enforce PIN lock screen when configured
   if (profile.pinHash && !pinUnlocked) {
     return (
-      <PinLockModal
-        expectedHash={profile.pinHash}
-        language={lang}
-        onUnlock={() => setPinUnlocked(true)}
-      />
+      <Suspense fallback={<div className="min-h-screen bg-[#F8F7F3] dark:bg-[#0B141F] flex items-center justify-center"><MemorAnLogo size={38} /></div>}>
+        <PinLockModal
+          expectedHash={profile.pinHash}
+          language={lang}
+          onUnlock={() => setPinUnlocked(true)}
+        />
+      </Suspense>
     );
   }
 
@@ -663,7 +668,8 @@ function MemorAnShell() {
           })}
         </nav>
 
-        <div className="pt-5 border-t border-[#101D2C]/8 dark:border-white/8 px-2">
+        <div className="pt-5 border-t border-[#101D2C]/8 dark:border-white/8 space-y-3 px-2">
+          <PWAInstallButton language={lang} variant="sidebar" />
           <p className="text-xs italic font-display text-[#8C929B] leading-snug">{t.tagline}</p>
         </div>
       </aside>
@@ -675,17 +681,27 @@ function MemorAnShell() {
           <button type="button" onClick={() => setView('dashboard')}>
             <MemorAnLogo size={26} />
           </button>
-          <button
-            type="button"
-            onClick={() => setView('reminders')}
-            aria-label={t.nav.reminders}
-            className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#EFECE4] dark:hover:bg-white/10"
-          >
-            <Bell className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <PWAInstallButton language={lang} variant="compact" />
+            <button
+              type="button"
+              onClick={() => setView('reminders')}
+              aria-label={t.nav.reminders}
+              className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#EFECE4] dark:hover:bg-white/10"
+            >
+              <Bell className="w-4 h-4" />
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 pb-24 lg:pb-12">
+          <Suspense
+            fallback={
+              <div className="py-20 flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full border-2 border-[#D8B66C] border-t-transparent animate-spin" />
+              </div>
+            }
+          >
           {view === 'dashboard' && (
             <DashboardView
               profile={profile}
@@ -925,6 +941,7 @@ function MemorAnShell() {
               onLockNow={() => setPinUnlocked(false)}
             />
           )}
+          </Suspense>
         </main>
 
         {/* Mobile Fixed Bottom Tab Bar (64px) — combined sticky = 116px < 15% of 844px */}
@@ -955,32 +972,36 @@ function MemorAnShell() {
 
       {/* Add / Edit Person Modal */}
       {personModalOpen && (
-        <PersonFormModal
-          open={personModalOpen}
-          initialPerson={editingPerson}
-          defaultDate={personDefaultDate}
-          ownerId={ownerId}
-          language={lang}
-          onSave={handleSavePerson}
-          onClose={() => {
-            setPersonModalOpen(false);
-            setEditingPerson(null);
-            setPersonDefaultDate(null);
-          }}
-        />
+        <Suspense fallback={null}>
+          <PersonFormModal
+            open={personModalOpen}
+            initialPerson={editingPerson}
+            defaultDate={personDefaultDate}
+            ownerId={ownerId}
+            language={lang}
+            onSave={handleSavePerson}
+            onClose={() => {
+              setPersonModalOpen(false);
+              setEditingPerson(null);
+              setPersonDefaultDate(null);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Birthday Card Studio Modal */}
       {cardModalState.open && (
-        <CardModal
-          open={cardModalState.open}
-          personName={cardModalState.personName}
-          dateLabel={cardModalState.dateLabel}
-          initialMessage={cardModalState.message}
-          senderName={profile.displayName}
-          language={lang}
-          onClose={() => setCardModalState((s) => ({ ...s, open: false }))}
-        />
+        <Suspense fallback={null}>
+          <CardModal
+            open={cardModalState.open}
+            personName={cardModalState.personName}
+            dateLabel={cardModalState.dateLabel}
+            initialMessage={cardModalState.message}
+            senderName={profile.displayName}
+            language={lang}
+            onClose={() => setCardModalState((s) => ({ ...s, open: false }))}
+          />
+        </Suspense>
       )}
 
       {/* Log Celebration Modal */}
@@ -1077,6 +1098,9 @@ function MemorAnShell() {
         onConfirm={confirmState.onConfirm}
         onCancel={() => setConfirmState((s) => ({ ...s, open: false }))}
       />
+
+      {/* Offline Status Notice */}
+      <OfflineIndicator language={lang} />
     </div>
   );
 }
