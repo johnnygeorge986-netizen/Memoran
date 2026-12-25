@@ -190,8 +190,28 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: "spa",
+    });
+    // Vite 8 injects /@vite/client unconditionally even with hmr: false / ws: false,
+    // which attempts a dead WebSocket to port 24678 behind reverse proxies.
+    app.get("/@vite/client", async (_req: Request, res: Response, next) => {
+      try {
+        const transformed = await vite.transformRequest("/@vite/client");
+        if (!transformed?.code) {
+          next();
+          return;
+        }
+        const patched = transformed.code
+          .replace(/await\s+wsTransport\.connect\([^)]*\);?/g, "/* HMR WebSocket disabled in preview */ return;")
+          .replace(/await\s+wsTransport\.disconnect\(\);?/g, "return;")
+          .replace(/wsTransport\.send\([^)]*\);?/g, "return;");
+        res.setHeader("Content-Type", "application/javascript");
+        res.setHeader("Cache-Control", "no-cache");
+        res.send(patched);
+      } catch (err) {
+        next(err);
+      }
     });
     app.use(vite.middlewares);
   } else {
