@@ -181,9 +181,13 @@ function MemorAnShell() {
     }
   }, [profile.theme]);
 
-  // Listen to Firebase Auth state
+  // Listen to Firebase Auth state (with offline/slow-network fallback so installed PWA always opens)
   useEffect(() => {
+    const fallbackTimer = window.setTimeout(() => {
+      setAuthReady(true);
+    }, 2500);
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      window.clearTimeout(fallbackTimer);
       setUser(fbUser);
       setAuthReady(true);
       if (fbUser) {
@@ -197,7 +201,10 @@ function MemorAnShell() {
         }
       }
     });
-    return unsub;
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsub();
+    };
   }, []);
 
   // Load demo state from localStorage when in demo mode (not authenticated)

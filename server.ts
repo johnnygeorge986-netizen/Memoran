@@ -220,7 +220,10 @@ async function startServer() {
       express.static(distPath, {
         setHeaders: (res, filePath) => {
           const base = path.basename(filePath);
-          if (base === "sw.js" || base === "manifest.webmanifest" || base === "index.html") {
+          if (base === "manifest.webmanifest") {
+            res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+            res.setHeader("Cache-Control", "no-cache");
+          } else if (base === "sw.js" || base === "index.html") {
             res.setHeader("Cache-Control", "no-cache");
           } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
             res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
